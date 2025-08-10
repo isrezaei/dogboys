@@ -1,88 +1,46 @@
-import { useState } from 'react';
-import axios, { AxiosError } from 'axios';
-import { toast } from 'react-toastify';
+import { useState } from "react";
+import axios, { AxiosError } from "axios";
 
 type Props = {
   url: string;
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  method: "GET" | "POST" | "PUT" | "DELETE";
   body?: object;
   header?: Record<string, string>;
 };
 
-const baseUrl = 'http://localhost:8080';
+const baseUrl = "https://randomuser.me";
 
-type Response = {
-  message: null;
-  statusCode: null;
-  response?: null;
-};
-
-const toastId = 'my-toast-id';
-export const useAxios = () => {
+const useAxios = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
-  const httpOperation = async ({
-    url,
-    method,
-    body,
-    header,
-  }: Props): Promise<Response> => {
+  const httpOperation = async ({ url, method, body, header }: Props) => {
     setIsLoading(true);
 
     try {
-      if (method === 'POST') {
-        toast.loading('منتظر بمانید', { toastId: toastId });
-      }
-
       const response = await axios({
         url: `${baseUrl}${url}`,
         method,
         data: body,
         headers: header,
-        withCredentials: true,
       });
 
-      if (response.data.statusCode !== 200) {
-        setIsLoading(false);
+      if (response.status !== 200) {
         throw new Error();
       }
 
-      if (method === 'POST') {
-        toast.update(toastId, {
-          type: 'success',
-          render: response?.data?.message.persian,
-          isLoading: false,
-          autoClose: 3000,
-        });
-      }
-      setIsLoading(false);
-
       return {
-        statusCode: response?.data?.statusCode,
-        message: response?.data?.message.persian,
-        response: response?.data?.result,
+        response: response?.data,
       };
-    } catch (error: AxiosError) {
+    } catch (error) {
+      console.error(error);
+      alert("Oops server error ");
+      throw new Error("Oops server error");
+    } finally {
       setIsLoading(false);
-
-      if (method === 'POST') {
-        toast.update(toastId, {
-          type: 'error',
-          render: error?.response?.data?.message.persian,
-          isLoading: false,
-          autoClose: 3000,
-        });
-      }
-
-      console.log(error?.response?.data);
-
-      return {
-        statusCode: error?.response?.data?.statusCode,
-        message: error?.response?.data?.message.persian,
-        response: error?.response?.data?.result,
-      };
     }
   };
 
   return { httpOperation, isLoading };
 };
+
+export default useAxios;
